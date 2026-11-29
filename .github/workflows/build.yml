@@ -16,10 +16,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 9.2.0
+      - name: Localizar proyecto
+        id: find
+        run: |
+          f=$(find . -name settings.gradle -not -path './.git/*' | head -n 1)
+          [ -n "$f" ] || { echo "No hay settings.gradle en el repo"; ls -R | head -50; exit 1; }
+          echo "dir=$(dirname "$f")" >> "$GITHUB_OUTPUT"
       - name: Compilar
+        working-directory: ${{ steps.find.outputs.dir }}
         run: |
           if [ -f gradle/wrapper/gradle-wrapper.jar ]; then chmod +x gradlew && ./gradlew build --no-daemon; else gradle build --no-daemon; fi
       - uses: actions/upload-artifact@v4
         with:
           name: megalodon-jar
-          path: build/libs/*.jar
+          path: ${{ steps.find.outputs.dir }}/build/libs/*.jar
